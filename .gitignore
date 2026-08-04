@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+
+# Node / Next.js
+node_modules/
+.next/
+
+# Env
+.env
+.env.local
+
+# Generated reports
+reports/*.json
+!reports/.gitkeep
+
+# OS
+.DS_Store
