@@ -1,0 +1,13 @@
+{
+  "name": "lighthouse-runner",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Standalone Lighthouse audit runner, invoked as a subprocess by services/lighthouse_runner.py",
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "lighthouse": "^13.4.1",
+    "chrome-launcher": "^1.2.1"
+  }
+}

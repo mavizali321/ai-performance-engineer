@@ -9,15 +9,18 @@ from pathlib import Path
 from agents.graph import get_analysis_graph
 from backend.app.core.config import get_settings
 from backend.app.schemas.analysis import AnalysisRequest, AnalysisResponse
+from backend.app.services.source_fetcher import fetch_source
 
 logger = logging.getLogger(__name__)
 
 
 def run_analysis(request: AnalysisRequest) -> AnalysisResponse:
+    code = request.code if request.code is not None else fetch_source(request.url)
+
     graph = get_analysis_graph()
     result = graph.invoke(
         {
-            "code": request.code,
+            "code": code,
             "language": request.language,
             "goal": request.goal or "",
         }
@@ -52,6 +55,7 @@ def _write_report(
         "created_at": datetime.now(timezone.utc).isoformat(),
         "language": request.language,
         "goal": request.goal,
+        "source_url": request.url,
         "bottlenecks": bottlenecks,
         "recommendations": recommendations,
     }

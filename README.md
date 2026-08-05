@@ -11,6 +11,8 @@ See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the module layout and req
 - Python 3.11+
 - Node.js 20+
 - An Anthropic API key
+- For Lighthouse audits (`POST /api/v1/lighthouse`): a local Google Chrome (or other
+  Chromium-based browser) installation, discoverable by `chrome-launcher`
 
 ## Setup
 
@@ -40,10 +42,42 @@ npm run dev
 # UI on http://localhost:3000
 ```
 
+### Lighthouse audits
+
+The Lighthouse runner is a separate Node.js project (`services/lighthouse/`), decoupled
+from the frontend build:
+
+```bash
+cd services/lighthouse
+npm install
+```
+
+Try the runner script standalone first, without the backend:
+
+```bash
+node services/lighthouse/run-lighthouse.mjs https://example.com
+```
+
+Once the backend is running (see above):
+
+```bash
+curl -X POST http://127.0.0.1:8000/api/v1/lighthouse \
+  -H "Content-Type: application/json" \
+  -d '{"url": "https://example.com"}'
+```
+
 ### Tests
 
 ```bash
 pytest
+```
+
+This runs the fast/offline suite only. Tests marked `integration` (currently just the
+live Lighthouse-against-example.com test) are excluded by default via `pytest.ini` since
+they launch a real headless browser and hit the network:
+
+```bash
+pytest -m integration tests/test_lighthouse_live.py -v
 ```
 
 ## Docker

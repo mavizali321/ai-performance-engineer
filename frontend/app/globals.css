@@ -34,6 +34,37 @@ body {
   padding: 2rem 1rem 4rem;
 }
 
+header p {
+  color: var(--muted);
+}
+
+.mode-toggle {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.mode-option {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.4rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: 0.85rem;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.mode-option--active {
+  border-color: var(--accent);
+  color: var(--fg);
+}
+
+.mode-option input {
+  accent-color: var(--accent);
+}
+
 .form {
   display: flex;
   flex-direction: column;
@@ -83,7 +114,26 @@ body {
   color: #dc2626;
 }
 
-.results h2 {
+.results {
+  margin-top: 2rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
+}
+
+.findings h2 {
   font-size: 1rem;
   margin-top: 1.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.findings .empty {
+  color: var(--muted);
+  font-size: 0.9rem;
+  margin: 0;
+}
+
+.report-path {
+  margin-top: 1.5rem;
+  font-size: 0.8rem;
+  color: var(--muted);
 }
