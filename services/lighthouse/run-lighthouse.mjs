@@ -1,13 +1,18 @@
 #!/usr/bin/env node
 /**
  * Runs a Lighthouse audit against a single URL and prints the category
- * scores as JSON on stdout. Invoked as a subprocess by
- * services/lighthouse_runner.py — kept as a standalone Node script since
- * lighthouse + chrome-launcher have no Python equivalent.
+ * scores plus failing audit detail as JSON on stdout. Invoked as a
+ * subprocess by services/lighthouse_runner.py — kept as a standalone Node
+ * script since lighthouse + chrome-launcher have no Python equivalent.
  *
  * Usage: node run-lighthouse.mjs <url>
  *
- * On success: writes `{ url, fetchTime, scores }` to stdout, exit code 0.
+ * On success: writes `{ url, fetchTime, scores, audits }` to stdout, exit
+ * code 0. `audits` is the worst-scoring failing audits across all four
+ * categories (title, description, score, human-readable savings), capped at
+ * MAX_AUDITS, so downstream consumers (e.g. the AI analysis agent) have
+ * concrete findings to reason about instead of just the four category
+ * scores.
  * On failure: writes `{ error }` to stderr, exit code 1.
  */
 
@@ -15,6 +20,8 @@ import * as chromeLauncher from "chrome-launcher";
 import lighthouse from "lighthouse";
 
 const CATEGORIES = ["performance", "accessibility", "seo", "best-practices"];
+const AUDIT_SCORE_THRESHOLD = 0.9;
+const MAX_AUDITS = 15;
 
 async function main() {
   const url = process.argv[2];
@@ -43,8 +50,9 @@ async function main() {
     for (const key of CATEGORIES) {
       scores[toCamelCase(key)] = categories[key] ? categories[key].score : null;
     }
+    const audits = extractFailingAudits(result.lhr);
 
-    process.stdout.write(JSON.stringify({ url: finalUrl, fetchTime, scores }));
+    process.stdout.write(JSON.stringify({ url: finalUrl, fetchTime, scores, audits }));
   } finally {
     await killChromeSafely(chrome);
   }
@@ -65,6 +73,42 @@ async function killChromeSafely(chrome) {
       `warning: failed to clean up Chrome temp profile: ${error?.message ?? String(error)}\n`
     );
   }
+}
+
+/**
+ * Collects the worst-scoring failing audits across all audited categories,
+ * deduped (an audit can be referenced by only one category in practice, but
+ * dedupe defensively), sorted worst-first, capped at MAX_AUDITS. Includes
+ * "opportunity" audits (e.g. render-blocking resources) even though they
+ * carry zero category weight, since their displayValue (e.g. "Potential
+ * savings of 340 ms") is exactly the concrete detail a downstream analysis
+ * step needs.
+ */
+function extractFailingAudits(lhr) {
+  const seen = new Set();
+  const audits = [];
+
+  for (const category of Object.values(lhr.categories)) {
+    for (const ref of category.auditRefs) {
+      if (seen.has(ref.id)) continue;
+      const audit = lhr.audits[ref.id];
+      if (!audit || typeof audit.score !== "number" || audit.score >= AUDIT_SCORE_THRESHOLD) {
+        continue;
+      }
+      seen.add(ref.id);
+      audits.push({
+        id: audit.id,
+        category: category.title,
+        title: audit.title,
+        description: audit.description,
+        score: audit.score,
+        displayValue: audit.displayValue ?? null,
+      });
+    }
+  }
+
+  audits.sort((a, b) => a.score - b.score);
+  return audits.slice(0, MAX_AUDITS);
 }
 
 function toCamelCase(key) {

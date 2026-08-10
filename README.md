@@ -66,6 +66,36 @@ curl -X POST http://127.0.0.1:8000/api/v1/lighthouse \
   -d '{"url": "https://example.com"}'
 ```
 
+### AI analysis of a Lighthouse report
+
+`POST /api/v1/lighthouse/analyze` takes a Lighthouse report — the same JSON shape returned
+above (`url`, `scores`, `audits`; extra fields like `id`/`report_path` are ignored) — and
+returns prioritized, severity-ranked recommendations with estimated score impact. Requires
+`ANTHROPIC_API_KEY` to be set, same as `/api/v1/analysis`.
+
+Pipe the previous response straight in:
+
+```bash
+curl -X POST http://127.0.0.1:8000/api/v1/lighthouse \
+  -H "Content-Type: application/json" \
+  -d '{"url": "https://example.com"}' \
+| curl -X POST http://127.0.0.1:8000/api/v1/lighthouse/analyze \
+  -H "Content-Type: application/json" \
+  -d @-
+```
+
+Each issue in the response looks like:
+
+```json
+{
+  "title": "Render-blocking resources",
+  "category": "Performance",
+  "severity": "high",
+  "estimated_improvement": "+15 points to Performance if fixed",
+  "recommendation": "Defer non-critical CSS/JS so first paint isn't blocked on it."
+}
+```
+
 ### Tests
 
 ```bash
